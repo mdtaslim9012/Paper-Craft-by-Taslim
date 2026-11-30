@@ -1,10 +1,12 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Eye, FileText, ShieldCheck } from "lucide-react";
+
 import Header from "./components/Header.jsx";
 import InstitutionForm from "./components/InstitutionForm.jsx";
 import ExamDetails from "./components/ExamDetails.jsx";
 import PaperEditor from "./components/PaperEditor.jsx";
+
 import { exportPDF } from "./export/exportPDF.js";
 import { exportDOCX } from "./export/exportDOCX.js";
 
@@ -149,7 +151,11 @@ export default function App() {
     setEditorHTML(normalizeEditorHTML(defaultContent));
 
     setNotice("New blank paper started. Previous content was not saved.");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   }
 
   return (
@@ -181,6 +187,7 @@ export default function App() {
 
           <div className="privacy-card">
             <ShieldCheck size={19} />
+
             <div>
               <strong>Your content stays on this device</strong>
               <p>
@@ -200,7 +207,8 @@ export default function App() {
             </div>
 
             <div className="preview-label">
-              <Eye size={16} /> A4 live preview
+              <Eye size={16} />
+              A4 live preview
             </div>
           </div>
 
@@ -213,10 +221,12 @@ export default function App() {
             <div className="preview-title">
               <div>
                 <h2>
-                  <FileText size={18} /> Print preview
+                  <FileText size={18} />
+                  Print preview
                 </h2>
                 <p>Review the document layout before downloading.</p>
               </div>
+
               <span>A4 · Portrait</span>
             </div>
 
@@ -252,6 +262,7 @@ export default function App() {
                   <span>
                     <b>Class:</b> {exam.className || "________"}
                   </span>
+
                   <span>
                     <b>Subject:</b> {exam.subject || "________"}
                   </span>
@@ -261,6 +272,7 @@ export default function App() {
                   <span>
                     <b>Maximum Marks:</b> {exam.marks || "________"}
                   </span>
+
                   <span>
                     <b>Duration:</b> {exam.duration || "________"}
                   </span>
@@ -293,12 +305,9 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="footer brand-footer">
-        <strong>PaperCraft</strong>
-        <span>
-          An EdTech Product by <b>MD Taslim</b>
-        </span>
-        <small>Digital Creator | SaaS Builder</small>
+      <footer className="footer">
+        PaperCraft <span>·</span> Create locally. Download instantly. No account
+        required.
       </footer>
     </div>
   );
