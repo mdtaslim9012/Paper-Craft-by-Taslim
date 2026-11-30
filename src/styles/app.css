@@ -1,97 +1,53 @@
-#root { min-height: 100vh; }
-.app-shell { min-height: 100vh; }
-.topbar {
-  position: sticky; top: 0; z-index: 20; min-height: 76px; padding: 12px 28px;
-  display: flex; align-items: center; justify-content: space-between; gap: 18px;
-  background: rgba(255,255,255,.96); border-bottom: 1px solid #e5eaf0; backdrop-filter: blur(12px);
+
+/* PaperCraft App Footer Branding */
+.brand-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 28px 15px 32px;
+  margin-top: 20px;
+  background: #ffffff;
+  border-top: 1px solid #e5eaf0;
+  color: #64748b;
+  text-align: center;
 }
-.brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
-.brand-logo { width: 42px; height: 42px; }
-.brand h1 { margin: 0; font-size: 20px; letter-spacing: -.6px; color: #17365d; }
-.brand p { margin: 3px 0 0; color: #8290a2; font-size: 11px; }
-.top-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.privacy-pill { color: #39765b; background: #edf8f1; padding: 8px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; }
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 8px; padding: 10px 13px; font-size: 12px; font-weight: 650; transition: .18s ease; }
-.button-primary { color: #fff; background: #17365d; }
-.button-primary:hover { background: #244b78; }
-.button-outline { color: #17365d; border-color: #cbd5e1; background: #fff; }
-.button-light { color: #42536a; background: #f2f5f8; }
-.main-layout { max-width: 1600px; margin: 0 auto; padding: 28px; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 25px; align-items: start; }
-.settings-column { display: flex; flex-direction: column; gap: 15px; }
-.panel-intro, .form-section, .privacy-card, .editor-card, .preview-section { background: #fff; border: 1px solid #e5eaf0; border-radius: 13px; }
-.panel-intro { padding: 20px; }
-.eyebrow { color: #8b98a9; font-size: 9px; letter-spacing: 1.5px; font-weight: 800; }
-.panel-intro h2, .workspace-heading h2 { margin: 7px 0 5px; color: #172d49; font-size: 19px; letter-spacing: -.5px; }
-.panel-intro p, .workspace-heading p { margin: 0; color: #8390a1; font-size: 12px; line-height: 1.6; }
-.form-section { padding: 19px; }
-.section-title { display: flex; gap: 11px; align-items: flex-start; margin-bottom: 17px; }
-.section-number { display: grid; place-items: center; flex: 0 0 29px; height: 29px; border-radius: 8px; color: #315a87; background: #edf3fa; font-size: 10px; font-weight: 800; }
-.section-title h2 { margin: 1px 0 4px; color: #1b304b; font-size: 14px; }
-.section-title p { margin: 0; color: #8995a4; font-size: 10px; line-height: 1.5; }
-.field-label { display: block; margin: 13px 0 6px; color: #536276; font-size: 10px; font-weight: 700; }
-.optional { color: #9aa5b2; font-weight: 500; }
-.field { width: 100%; min-width: 0; border: 1px solid #dfe5ec; border-radius: 7px; outline: none; padding: 10px 11px; background: #fff; color: #26384e; font-size: 11px; transition: border .15s, box-shadow .15s; }
-.field:focus { border-color: #7899bf; box-shadow: 0 0 0 3px #eaf1f8; }
-.field::placeholder { color: #b0bac6; }
-textarea.field { resize: vertical; min-height: 55px; }
-.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.logo-upload { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px dashed #d6dfe9; border-radius: 8px; }
-.logo-upload > img { width: 55px; height: 55px; object-fit: contain; }
-.logo-placeholder { width: 55px; height: 55px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; background: #f5f7fa; border-radius: 7px; color: #99a5b4; }
-.logo-placeholder span { font-size: 7px; }
-.logo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.upload-label { cursor: pointer; }
-.logo-actions small { width: 100%; color: #98a3b0; font-size: 9px; }
-.icon-button { border: 0; background: #f3f5f7; padding: 8px; border-radius: 7px; }
-.icon-button.danger { color: #b54747; }
-.privacy-card { display: flex; gap: 11px; padding: 15px; background: #f5faf7; border-color: #e1eee5; color: #43815f; }
-.privacy-card strong { display: block; color: #315e43; font-size: 11px; }
-.privacy-card p { margin: 5px 0 0; color: #738d7c; font-size: 10px; line-height: 1.6; }
-.work-column { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.workspace-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 2px 0; }
-.workspace-heading h2 { font-size: 21px; }
-.preview-label { display: flex; align-items: center; gap: 7px; color: #5d7189; background: #eaf0f7; border-radius: 7px; padding: 9px 11px; font-size: 10px; font-weight: 700; white-space: nowrap; }
-.editor-card { overflow: hidden; }
-.editor-card-heading { padding: 18px 20px 14px; display: flex; justify-content: space-between; gap: 12px; }
-.editor-card-heading h2 { margin: 0 0 5px; color: #203651; font-size: 14px; }
-.editor-card-heading p { margin: 0; color: #8a96a4; font-size: 10px; line-height: 1.5; }
-.local-badge { align-self: flex-start; white-space: nowrap; color: #39765b; background: #edf8f1; border-radius: 99px; padding: 6px 9px; font-size: 9px; font-weight: 700; }
-.editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 10px 18px; background: #f8fafc; border-top: 1px solid #edf0f4; border-bottom: 1px solid #edf0f4; }
-.tool-button { display: grid; place-items: center; width: 32px; height: 31px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #506176; }
-.tool-button:hover, .tool-button.active { background: #eaf0f7; border-color: #dce6f1; color: #17365d; }
-.tool-button:disabled { opacity: .35; cursor: not-allowed; }
-.toolbar-divider { width: 1px; height: 22px; margin: 0 4px; background: #dce3eb; }
-.symbol-select-label { display: flex; align-items: center; gap: 5px; color: #64748b; font-size: 10px; }
-.symbol-select { max-width: 130px; padding: 7px 8px; border: 1px solid #dfe5ec; border-radius: 6px; background: white; color: #4d5d70; font-size: 10px; }
-.editor-hint { padding: 11px 18px; color: #8b97a5; background: #fbfcfd; border-top: 1px solid #edf0f4; font-size: 10px; }
-.preview-section { padding: 18px; }
-.preview-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.preview-title h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: #203651; font-size: 14px; }
-.preview-title p { margin: 0; color: #8a96a4; font-size: 10px; }
-.preview-title > span { color: #64748b; background: #f0f3f7; padding: 7px 9px; border-radius: 6px; font-size: 9px; font-weight: 700; }
-.preview-scroll { overflow: auto; padding: 18px; background: #edf0f4; border-radius: 8px; }
-.notice { padding: 12px 15px; border-radius: 8px; font-size: 11px; }
-.notice-success { color: #286342; background: #edf8f1; border: 1px solid #d9eee0; }
-.notice-error { color: #9d3636; background: #fff0f0; border: 1px solid #f3d6d6; }
-.footer { padding: 22px 15px 28px; color: #9aa5b2; text-align: center; font-size: 10px; }
-.footer span { padding: 0 5px; }
-@media (max-width: 1050px) {
-  .main-layout { grid-template-columns: 300px minmax(0, 1fr); padding: 18px; gap: 17px; }
-  .privacy-pill { display: none; }
+
+.brand-footer strong {
+  color: #17365d;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
 }
-@media (max-width: 780px) {
-  .topbar { position: static; padding: 13px 16px; align-items: flex-start; flex-direction: column; }
-  .top-actions { width: 100%; }
-  .top-actions .button { flex: 1; padding: 10px 8px; }
-  .main-layout { grid-template-columns: 1fr; padding: 14px; }
-  .workspace-heading { align-items: flex-start; flex-direction: column; }
-  .settings-column { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-  .panel-intro, .privacy-card { grid-column: 1 / -1; }
+
+.brand-footer span {
+  padding: 0;
+  color: #64748b;
+  font-size: 12px;
 }
+
+.brand-footer span b {
+  color: #17365d;
+  font-weight: 700;
+}
+
+.brand-footer small {
+  color: #94a3b8;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+}
+
 @media (max-width: 520px) {
-  .settings-column { display: flex; }
-  .top-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .top-actions .button { font-size: 10px; }
-  .preview-section { padding: 10px; }
-  .preview-scroll { padding: 8px; }
+  .brand-footer {
+    padding: 24px 12px 28px;
+  }
+
+  .brand-footer strong {
+    font-size: 17px;
+  }
+
+  .brand-footer span {
+    font-size: 11px;
+  }
 }

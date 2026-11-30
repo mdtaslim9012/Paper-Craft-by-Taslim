@@ -8,7 +8,12 @@ import PaperEditor from "./components/PaperEditor.jsx";
 import { exportPDF } from "./export/exportPDF.js";
 import { exportDOCX } from "./export/exportDOCX.js";
 
-const initialInstitution = { name: "", address: "", session: "", logo: "" };
+const initialInstitution = {
+  name: "",
+  address: "",
+  session: "",
+  logo: ""
+};
 
 const initialExam = {
   name: "Annual Examination",
@@ -27,6 +32,37 @@ function safeFilename(value) {
   return cleaned || "Question-Paper";
 }
 
+function normalizeEditorHTML(html) {
+  if (!html) return "<p></p>";
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+
+  doc.body.querySelectorAll("p, h1, h2, h3, h4, li").forEach((element) => {
+    if (
+      element.tagName === "P" &&
+      !element.textContent.trim() &&
+      !element.querySelector("img, table, math")
+    ) {
+      element.remove();
+      return;
+    }
+
+    const walker = doc.createTreeWalker(
+      element,
+      NodeFilter.SHOW_TEXT
+    );
+
+    let node;
+
+    while ((node = walker.nextNode())) {
+      node.textContent = node.textContent.replace(/[ \t]{2,}/g, " ").trim();
+    }
+  });
+
+  return doc.body.innerHTML || "<p></p>";
+}
+
 export default function App() {
   const [institution, setInstitution] = useState(initialInstitution);
   const [exam, setExam] = useState(initialExam);
@@ -34,10 +70,16 @@ export default function App() {
   const [editorHTML, setEditorHTML] = useState("<p></p>");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+
   const paperRef = useRef(null);
 
-  const onEditorReady = useCallback((instance) => setEditor(instance), []);
-  const onContentChange = useCallback((html) => setEditorHTML(html), []);
+  const onEditorReady = useCallback((instance) => {
+    setEditor(instance);
+  }, []);
+
+  const onContentChange = useCallback((html) => {
+    setEditorHTML(normalizeEditorHTML(html));
+  }, []);
 
   async function handlePDF() {
     if (!paperRef.current) return;
@@ -50,10 +92,13 @@ export default function App() {
         paperRef.current,
         `${safeFilename(exam.subject)}-Question-Paper.pdf`
       );
+
       setNotice("PDF downloaded successfully.");
     } catch (error) {
       console.error(error);
-      setNotice("PDF export failed. Please try again or use your browser's Print option.");
+      setNotice(
+        "PDF export failed. Please try again or use your browser's Print option."
+      );
     } finally {
       setBusy(false);
     }
@@ -69,14 +114,16 @@ export default function App() {
       await exportDOCX({
         institution,
         exam,
-        editorHTML: editor.getHTML(),
+        editorHTML: normalizeEditorHTML(editor.getHTML()),
         filename: `${safeFilename(exam.subject)}-Question-Paper.docx`
       });
 
       setNotice("Word document downloaded successfully.");
     } catch (error) {
       console.error(error);
-      setNotice("Word export failed. Please check the inserted images and try again.");
+      setNotice(
+        "Word export failed. Please check the inserted images and try again."
+      );
     } finally {
       setBusy(false);
     }
@@ -92,9 +139,14 @@ export default function App() {
     setInstitution(initialInstitution);
     setExam(initialExam);
 
-    editor?.commands.setContent(
-      "<h3>General Instructions</h3><p>1. All questions are compulsory.</p><h3>Questions</h3><p>Q.1. Write your first question here.</p>"
-    );
+    const defaultContent =
+      "<h3>General Instructions</h3>" +
+      "<p>1. All questions are compulsory.</p>" +
+      "<h3>Questions</h3>" +
+      "<p>Q.1. Write your first question here.</p>";
+
+    editor?.commands.setContent(defaultContent);
+    setEditorHTML(normalizeEditorHTML(defaultContent));
 
     setNotice("New blank paper started. Previous content was not saved.");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -182,7 +234,9 @@ export default function App() {
                   <div className="paper-institution-text">
                     <h1>{institution.name || "INSTITUTION NAME"}</h1>
 
-                    {institution.address && <p>{institution.address}</p>}
+                    {institution.address && (
+                      <p>{institution.address}</p>
+                    )}
 
                     {institution.session && (
                       <p>Academic Session: {institution.session}</p>
@@ -227,7 +281,9 @@ export default function App() {
           {notice && (
             <div
               className={`notice ${
-                notice.includes("failed") ? "notice-error" : "notice-success"
+                notice.includes("failed")
+                  ? "notice-error"
+                  : "notice-success"
               }`}
               role="status"
             >
@@ -237,9 +293,12 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="footer">
-        PaperCraft <span>·</span> Create locally. Download instantly. No account
-        required.
+      <footer className="footer brand-footer">
+        <strong>PaperCraft</strong>
+        <span>
+          An EdTech Product by <b>MD Taslim</b>
+        </span>
+        <small>Digital Creator | SaaS Builder</small>
       </footer>
     </div>
   );
