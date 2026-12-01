@@ -344,12 +344,8 @@ function createMetadataCell(label, value, alignment) {
 function createMetadataTable(exam) {
   const rows = [
     [
-      ["Class", exam.className, AlignmentType.LEFT],
-      ["Subject", exam.subject, AlignmentType.RIGHT]
-    ],
-    [
       ["Time", exam.duration, AlignmentType.LEFT],
-      ["Maximum Marks", exam.marks, AlignmentType.RIGHT]
+      ["MM", exam.marks, AlignmentType.RIGHT]
     ]
   ];
 
@@ -403,7 +399,7 @@ async function createInstitutionHeader(institution) {
       alignment: AlignmentType.CENTER,
       spacing: {
         before: 0,
-        after: 65
+          after: 25
       },
       keepNext: true
     })
@@ -421,7 +417,7 @@ async function createInstitutionHeader(institution) {
         ],
         alignment: AlignmentType.CENTER,
         spacing: {
-          after: 45
+          after: 20
         },
         keepNext: true
       })
@@ -441,7 +437,7 @@ async function createInstitutionHeader(institution) {
         ],
         alignment: AlignmentType.CENTER,
         spacing: {
-          after: 80
+          after: 30
         },
         keepNext: true
       })
@@ -495,7 +491,7 @@ async function createInstitutionHeader(institution) {
 // ==========================================
 
 function createExamTitle(exam) {
-  return new Paragraph({
+  const title = new Paragraph({
     children: [
       new TextRun({
         text: exam.name || "Examination",
@@ -507,21 +503,50 @@ function createExamTitle(exam) {
 
     alignment: AlignmentType.CENTER,
 
-    border: {
-      bottom: {
-        style: BorderStyle.DOUBLE,
-        size: 6,
-        color: BORDER_COLOR
-      }
-    },
-
     spacing: {
-      before: 100,
-      after: 160
+      before: 0,
+      after: 30
     },
 
     keepNext: true
   });
+
+  const subject = new Paragraph({
+    children: [
+      new TextRun({
+        text: `Subject – ${exam.subject || "________"}`,
+        bold: true,
+        font: FONT_NAME,
+        size: 27
+      })
+    ],
+    alignment: AlignmentType.CENTER,
+    spacing: { after: 20 },
+    keepNext: true
+  });
+
+  const className = new Paragraph({
+    children: [
+      new TextRun({
+        text: `Class – ${exam.className || "________"}`,
+        bold: true,
+        font: FONT_NAME,
+        size: 27
+      })
+    ],
+    alignment: AlignmentType.CENTER,
+    border: {
+      bottom: {
+        style: BorderStyle.SINGLE,
+        size: 8,
+        color: BORDER_COLOR
+      }
+    },
+    spacing: { after: 80 },
+    keepNext: true
+  });
+
+  return [title, subject, className];
 }
 
 // ==========================================
@@ -850,10 +875,10 @@ export async function exportDOCX({
             },
 
             margin: {
-              top: 567,
-              right: 624,
+              top: 510,
+              right: 567,
               bottom: 794,
-              left: 624
+              left: 567
             },
 
             borders: {
@@ -905,7 +930,7 @@ export async function exportDOCX({
             }
           }),
 
-          createExamTitle(exam),
+          ...createExamTitle(exam),
 
           createMetadataTable(exam),
 
@@ -914,7 +939,7 @@ export async function exportDOCX({
             border: {
               bottom: {
                 style: BorderStyle.DOUBLE,
-                size: 6,
+                size: 16,
                 color: BORDER_COLOR
               }
             },

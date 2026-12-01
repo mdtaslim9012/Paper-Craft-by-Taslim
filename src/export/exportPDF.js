@@ -12,8 +12,8 @@ function drawPageBorders(pdf) {
     pdf.setPage(page);
     pdf.setDrawColor(17, 17, 17);
 
-    // Two separate vector lines on every PDF page.
-    pdf.setLineWidth(0.35);
+    // Double border to match the formal examination-paper layout.
+    pdf.setLineWidth(0.45);
     pdf.rect(4, 4, PAGE_WIDTH - 8, PAGE_HEIGHT - 8);
 
     pdf.setLineWidth(0.25);

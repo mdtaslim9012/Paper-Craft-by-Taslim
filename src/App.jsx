@@ -287,27 +287,27 @@ export default function App() {
                   <div className="paper-header-spacer" aria-hidden="true" />
                 </header>
 
-                <section className="paper-exam-title">
-                  <h2>{exam.name || "Examination"}</h2>
+                <section className="paper-exam-summary">
+                  <div className="paper-exam-title">
+                    <h2>{exam.name || "Examination"}</h2>
+                  </div>
+
+                  <p className="paper-exam-detail">
+                    Subject – {exam.subject || "________"}
+                  </p>
+
+                  <p className="paper-exam-detail paper-class-detail">
+                    Class – {exam.className || "________"}
+                  </p>
                 </section>
-
-                <div className="paper-meta paper-meta-academic">
-                  <span>
-                    <b>Class:</b> {exam.className || "________"}
-                  </span>
-
-                  <span>
-                    <b>Subject:</b> {exam.subject || "________"}
-                  </span>
-                </div>
 
                 <div className="paper-meta paper-meta-exam">
                   <span>
-                    <b>Time:</b> {exam.duration || "________"}
+                    <b>Time :</b> {exam.duration || "________"}
                   </span>
 
                   <span className="paper-marks">
-                    <b>Maximum Marks:</b> {exam.marks || "________"}
+                    <b>MM :</b> {exam.marks || "________"}
                   </span>
                 </div>
 
