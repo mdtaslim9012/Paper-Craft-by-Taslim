@@ -1,8 +1,9 @@
 
 import { useEditor, EditorContent } from "@tiptap/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { editorExtensions } from "../editor/editorExtensions.js";
 import EditorToolbar from "./EditorToolbar.jsx";
+import { parsePaperText } from "../editor/smartPaste.js";
 
 // Clean pasted HTML without changing meaningful question content.
 function cleanPastedHTML(html) {
@@ -41,6 +42,9 @@ export default function PaperEditor({
   onContentChange
 }) {
   const imageInput = useRef(null);
+  const [smartPasteOpen, setSmartPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [parseResult, setParseResult] = useState(null);
 
   const editor = useEditor({
     extensions: editorExtensions,
@@ -115,14 +119,27 @@ export default function PaperEditor({
     event.target.value = "";
   }
 
+  function reviewPaste() {
+    setParseResult(parsePaperText(pasteText));
+  }
+
+  function insertParsedPaper() {
+    if (!parseResult || !editor) return;
+    const { metadata, html } = parseResult;
+    editor.commands.setContent(html);
+    window.dispatchEvent(new CustomEvent("papercraft:smart-paste-metadata", { detail: metadata }));
+    setSmartPasteOpen(false);
+    setPasteText("");
+    setParseResult(null);
+  }
+
   return (
     <section className="editor-card">
       <div className="editor-card-heading">
         <div>
           <h2>Question content</h2>
           <p>
-            Type or paste your paper. Add tables, images and symbols wherever
-            needed.
+            Type, paste a WhatsApp draft, or add tables, images and symbols.
           </p>
         </div>
 
@@ -133,6 +150,16 @@ export default function PaperEditor({
         editor={editor}
         onImage={() => imageInput.current?.click()}
       />
+
+      <div className="smart-paste-bar">
+        <div>
+          <strong>Have a paper draft?</strong>
+          <span>Paste plain text and review its structure before inserting.</span>
+        </div>
+        <button className="button button-primary" type="button" onClick={() => { setSmartPasteOpen(true); setParseResult(null); }}>
+          Smart Paste &amp; Format
+        </button>
+      </div>
 
       <input
         ref={imageInput}
@@ -145,9 +172,44 @@ export default function PaperEditor({
       <EditorContent editor={editor} />
 
       <div className="editor-hint">
-        Tip: Paste text from Word, Notes or WhatsApp. Extra blank paragraphs
-        and repeated spaces in pasted content are cleaned automatically.
+        Tip: Smart Paste recognizes common English, Hindi and Urdu labels and question numbers. Review the preview before replacing the editor content.
       </div>
+
+      {smartPasteOpen && (
+        <div className="smart-paste-backdrop" role="presentation">
+          <section className="smart-paste-dialog" role="dialog" aria-modal="true" aria-labelledby="smart-paste-title">
+            <div className="smart-paste-dialog-heading">
+              <div>
+                <span className="eyebrow">LOCAL TEXT FORMATTING</span>
+                <h2 id="smart-paste-title">Smart Paste &amp; Format</h2>
+                <p>Your text stays in this browser. Original wording is kept.</p>
+              </div>
+              <button className="icon-button" type="button" aria-label="Close" onClick={() => setSmartPasteOpen(false)}>×</button>
+            </div>
+            <label className="field-label" htmlFor="smart-paste-input">Paste the paper text</label>
+            <textarea id="smart-paste-input" className="field smart-paste-input" value={pasteText} onChange={(event) => { setPasteText(event.target.value); setParseResult(null); }} placeholder={'Annual Examination\nClass: 10\nSubject: Science\nTime: 3 Hours\nMaximum Marks: 80\n\nSection A\nQ.1. Answer the following (2 marks)\n(a) First part'} />
+            {!parseResult ? (
+              <div className="smart-paste-actions">
+                <button className="button button-outline" type="button" onClick={() => setSmartPasteOpen(false)}>Cancel</button>
+                <button className="button button-primary" type="button" disabled={!pasteText.trim()} onClick={reviewPaste}>Review formatting</button>
+              </div>
+            ) : (
+              <div className="smart-paste-review">
+                <h3>Review before inserting</h3>
+                <p>{parseResult.lineCount} lines · {parseResult.questionCount} questions · {parseResult.subquestionCount} subquestions{parseResult.recognizedMarks !== null ? ` · ${parseResult.recognizedMarks} recognized marks` : ""}</p>
+                {Object.keys(parseResult.metadata).length > 0 && <div className="smart-paste-meta"><strong>Details found</strong>{Object.entries(parseResult.metadata).map(([key, value]) => <span key={key}>{key === "className" ? "Class" : key === "examName" ? "Exam" : key === "duration" ? "Time" : key === "marks" ? "Maximum marks" : "Subject"}: {value}</span>)}</div>}
+                {parseResult.warnings.map((warning) => <p className="smart-paste-warning" key={warning}>{warning}</p>)}
+                <div className="smart-paste-preview" dangerouslySetInnerHTML={{ __html: parseResult.html }} />
+                <div className="smart-paste-actions">
+                  <button className="button button-outline" type="button" onClick={() => setParseResult(null)}>Back to text</button>
+                  <button className="button button-primary" type="button" onClick={insertParsedPaper}>Insert into editor</button>
+                </div>
+                <small>Inserting replaces the current question content. Exam fields are filled with the details shown above.</small>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </section>
   );
 }

@@ -421,6 +421,57 @@ textarea.field {
   font-size: 10px;
 }
 
+.smart-paste-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #edf0f4;
+  background: #f7f9fc;
+}
+.smart-paste-bar strong, .smart-paste-bar span { display: block; }
+.smart-paste-bar strong { color: #203651; font-size: 11px; }
+.smart-paste-bar span { margin-top: 3px; color: #8491a1; font-size: 10px; }
+.smart-paste-backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 28, 45, .48);
+}
+.smart-paste-dialog {
+  width: min(760px, 100%);
+  max-height: min(90vh, 900px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid #e1e7ee;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(20, 35, 55, .25);
+}
+.smart-paste-dialog-heading { display: flex; justify-content: space-between; gap: 15px; margin-bottom: 14px; }
+.smart-paste-dialog-heading h2 { margin: 5px 0; color: #172d49; font-size: 20px; }
+.smart-paste-dialog-heading p { margin: 0; color: #7e8b9b; font-size: 11px; }
+.smart-paste-input { min-height: 220px; resize: vertical; font: 13px/1.6 "Noto Sans Devanagari", "Noto Nastaliq Urdu", Arial, sans-serif; }
+.smart-paste-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 16px; }
+.smart-paste-review { margin-top: 20px; padding-top: 15px; border-top: 1px solid #e9edf2; }
+.smart-paste-review h3 { margin: 0 0 5px; color: #1d3654; font-size: 14px; }
+.smart-paste-review > p { color: #67778b; font-size: 11px; }
+.smart-paste-meta { display: flex; flex-wrap: wrap; gap: 7px 13px; padding: 10px 12px; border-radius: 8px; background: #f3f7fb; color: #42546b; font-size: 11px; }
+.smart-paste-meta strong { width: 100%; }
+.smart-paste-warning { margin: 8px 0; padding: 9px 11px; border-radius: 7px; background: #fff8e9; color: #805b17 !important; }
+.smart-paste-preview { max-height: 280px; overflow: auto; margin-top: 12px; padding: 14px; border: 1px solid #e3e8ee; border-radius: 8px; color: #24364c; font: 12px/1.6 "Noto Sans Devanagari", "Noto Nastaliq Urdu", Arial, sans-serif; }
+.smart-paste-preview h3 { margin: 12px 0 5px; padding-bottom: 4px; border-bottom: 1px solid #dfe5ec; }
+.smart-paste-review small { display: block; margin-top: 10px; color: #7f8c9b; text-align: right; }
+@media (max-width: 520px) {
+  .smart-paste-bar { align-items: flex-start; flex-direction: column; }
+  .smart-paste-dialog { padding: 18px; }
+  .smart-paste-actions { flex-wrap: wrap; }
+}
+
 .preview-section { padding: 18px; }
 
 .preview-title {

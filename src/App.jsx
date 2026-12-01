@@ -1,5 +1,5 @@
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Eye, FileText, ShieldCheck } from "lucide-react";
 
 import Header from "./components/Header.jsx";
@@ -25,6 +25,13 @@ const initialExam = {
   duration: ""
 };
 
+const defaultContent =
+  "<h3>General Instructions</h3>" +
+  "<p>1. All questions are compulsory.</p>" +
+  "<p>2. Write your answers neatly.</p>" +
+  "<h3>Questions</h3>" +
+  "<p>Q.1. Write your first question here.</p>";
+
 function safeFilename(value) {
   const cleaned = (value || "Question-Paper")
     .trim()
@@ -40,27 +47,26 @@ function normalizeEditorHTML(html) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, "text/html");
 
-  doc.body.querySelectorAll("p, h1, h2, h3, h4, li").forEach((element) => {
-    if (
-      element.tagName === "P" &&
-      !element.textContent.trim() &&
-      !element.querySelector("img, table, math")
-    ) {
-      element.remove();
-      return;
-    }
+  doc.body.querySelectorAll("p").forEach((paragraph) => {
+    const hasContent =
+      paragraph.textContent.trim() ||
+      paragraph.querySelector("img, table, math");
 
-    const walker = doc.createTreeWalker(
-      element,
-      NodeFilter.SHOW_TEXT
-    );
-
-    let node;
-
-    while ((node = walker.nextNode())) {
-      node.textContent = node.textContent.replace(/[ \t]{2,}/g, " ").trim();
+    if (!hasContent) {
+      paragraph.remove();
     }
   });
+
+  const walker = doc.createTreeWalker(
+    doc.body,
+    NodeFilter.SHOW_TEXT
+  );
+
+  let node;
+
+  while ((node = walker.nextNode())) {
+    node.textContent = node.textContent.replace(/[ \t]{2,}/g, " ");
+  }
 
   return doc.body.innerHTML || "<p></p>";
 }
@@ -69,14 +75,31 @@ export default function App() {
   const [institution, setInstitution] = useState(initialInstitution);
   const [exam, setExam] = useState(initialExam);
   const [editor, setEditor] = useState(null);
-  const [editorHTML, setEditorHTML] = useState("<p></p>");
+  const [editorHTML, setEditorHTML] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
   const paperRef = useRef(null);
 
+  useEffect(() => {
+    function applyPastedMetadata(event) {
+      const metadata = event.detail || {};
+      setExam((current) => ({
+        ...current,
+        ...(metadata.examName ? { name: metadata.examName } : {}),
+        ...(metadata.className ? { className: metadata.className } : {}),
+        ...(metadata.subject ? { subject: metadata.subject } : {}),
+        ...(metadata.marks ? { marks: metadata.marks } : {}),
+        ...(metadata.duration ? { duration: metadata.duration } : {})
+      }));
+    }
+    window.addEventListener("papercraft:smart-paste-metadata", applyPastedMetadata);
+    return () => window.removeEventListener("papercraft:smart-paste-metadata", applyPastedMetadata);
+  }, []);
+
   const onEditorReady = useCallback((instance) => {
     setEditor(instance);
+    setEditorHTML(normalizeEditorHTML(instance.getHTML()));
   }, []);
 
   const onContentChange = useCallback((html) => {
@@ -97,7 +120,8 @@ export default function App() {
 
       setNotice("PDF downloaded successfully.");
     } catch (error) {
-      console.error(error);
+      console.error("PDF export error:", error);
+
       setNotice(
         "PDF export failed. Please try again or use your browser's Print option."
       );
@@ -122,7 +146,8 @@ export default function App() {
 
       setNotice("Word document downloaded successfully.");
     } catch (error) {
-      console.error(error);
+      console.error("DOCX export error:", error);
+
       setNotice(
         "Word export failed. Please check the inserted images and try again."
       );
@@ -140,12 +165,6 @@ export default function App() {
 
     setInstitution(initialInstitution);
     setExam(initialExam);
-
-    const defaultContent =
-      "<h3>General Instructions</h3>" +
-      "<p>1. All questions are compulsory.</p>" +
-      "<h3>Questions</h3>" +
-      "<p>Q.1. Write your first question here.</p>";
 
     editor?.commands.setContent(defaultContent);
     setEditorHTML(normalizeEditorHTML(defaultContent));
@@ -203,7 +222,9 @@ export default function App() {
             <div>
               <span className="eyebrow">DOCUMENT WORKSPACE</span>
               <h2>Create your question paper</h2>
-              <p>One flexible editor for every subject and question format.</p>
+              <p>
+                One flexible editor for every subject and question format.
+              </p>
             </div>
 
             <div className="preview-label">
@@ -233,32 +254,44 @@ export default function App() {
             <div className="preview-scroll">
               <article className="paper-page" ref={paperRef}>
                 <header className="paper-institution">
-                  {institution.logo && (
-                    <img
-                      className="paper-logo"
-                      src={institution.logo}
-                      alt="Institution logo"
-                    />
-                  )}
+                  <div className="paper-logo-slot">
+                    {institution.logo ? (
+                      <img
+                        className="paper-logo"
+                        src={institution.logo}
+                        alt="Institution logo"
+                      />
+                    ) : (
+                      <span className="paper-logo-empty" aria-hidden="true" />
+                    )}
+                  </div>
 
                   <div className="paper-institution-text">
-                    <h1>{institution.name || "INSTITUTION NAME"}</h1>
+                    <h1>
+                      {institution.name || "INSTITUTION NAME"}
+                    </h1>
 
                     {institution.address && (
-                      <p>{institution.address}</p>
+                      <p className="paper-address">
+                        {institution.address}
+                      </p>
                     )}
 
                     {institution.session && (
-                      <p>Academic Session: {institution.session}</p>
+                      <p className="paper-session">
+                        Academic Session: {institution.session}
+                      </p>
                     )}
                   </div>
+
+                  <div className="paper-header-spacer" aria-hidden="true" />
                 </header>
 
-                <div className="paper-exam-title">
+                <section className="paper-exam-title">
                   <h2>{exam.name || "Examination"}</h2>
-                </div>
+                </section>
 
-                <div className="paper-meta">
+                <div className="paper-meta paper-meta-academic">
                   <span>
                     <b>Class:</b> {exam.className || "________"}
                   </span>
@@ -268,13 +301,13 @@ export default function App() {
                   </span>
                 </div>
 
-                <div className="paper-meta">
+                <div className="paper-meta paper-meta-exam">
                   <span>
-                    <b>Maximum Marks:</b> {exam.marks || "________"}
+                    <b>Time:</b> {exam.duration || "________"}
                   </span>
 
-                  <span>
-                    <b>Duration:</b> {exam.duration || "________"}
+                  <span className="paper-marks">
+                    <b>Maximum Marks:</b> {exam.marks || "________"}
                   </span>
                 </div>
 
@@ -283,7 +316,7 @@ export default function App() {
                 <div
                   className="paper-content-preview"
                   dangerouslySetInnerHTML={{
-                    __html: editorHTML || "<p>Loading editor…</p>"
+                    __html: editorHTML || "<p>Loading editor...</p>"
                   }}
                 />
               </article>
