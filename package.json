@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test src/editor/smartPaste.test.js"
   },
   "dependencies": {
     "@tiptap/extension-image": "^2.11.5",

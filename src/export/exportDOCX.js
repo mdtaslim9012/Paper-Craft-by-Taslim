@@ -12,46 +12,114 @@ import {
   TableRow,
   TextRun,
   WidthType,
-  VerticalAlign
+  VerticalAlign,
+  PageBorderDisplay,
+  PageBorderZOrder
 } from "docx";
 
-// ------------------------------------------
+// ==========================================
 // DOCUMENT SETTINGS
-// ------------------------------------------
+// ==========================================
 
 const FONT_NAME = "Arial";
+
 const PAGE_WIDTH = 11906;
 const PAGE_HEIGHT = 16838;
 
-const BORDER_COLOR = "333333";
+const BORDER_COLOR = "111111";
 
-const thinBorder = {
-  style: BorderStyle.SINGLE,
-  size: 1,
-  color: "D0D0D0"
-};
-
-const noBorder = {
+const NO_BORDER = {
   style: BorderStyle.NONE,
   size: 0,
   color: "FFFFFF"
 };
 
-// Detect Urdu / Arabic text
+const CELL_BORDER = {
+  top: NO_BORDER,
+  bottom: NO_BORDER,
+  left: NO_BORDER,
+  right: NO_BORDER
+};
+
+const TABLE_BORDER = {
+  top: {
+    style: BorderStyle.SINGLE,
+    size: 1,
+    color: "333333"
+  },
+  bottom: {
+    style: BorderStyle.SINGLE,
+    size: 1,
+    color: "333333"
+  },
+  left: {
+    style: BorderStyle.SINGLE,
+    size: 1,
+    color: "333333"
+  },
+  right: {
+    style: BorderStyle.SINGLE,
+    size: 1,
+    color: "333333"
+  },
+  insideHorizontal: {
+    style: BorderStyle.SINGLE,
+    size: 1,
+    color: "333333"
+  },
+  insideVertical: {
+    style: BorderStyle.SINGLE,
+    size: 1,
+    color: "333333"
+  }
+};
+
+// ==========================================
+// LANGUAGE DETECTION
+// ==========================================
+
 function containsRTL(text = "") {
   return /[\u0590-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
 }
 
-// ------------------------------------------
+function getAlignment(element) {
+  const align = element.style?.textAlign;
+
+  if (align === "center") return AlignmentType.CENTER;
+  if (align === "right" || align === "end") {
+    return AlignmentType.RIGHT;
+  }
+  if (align === "justify") return AlignmentType.JUSTIFIED;
+
+  if (
+    containsRTL(element.textContent) ||
+    element.getAttribute?.("dir") === "rtl"
+  ) {
+    return AlignmentType.RIGHT;
+  }
+
+  return AlignmentType.LEFT;
+}
+
+// ==========================================
 // IMAGE HANDLING
-// ------------------------------------------
+// ==========================================
 
 function decodeDataUrl(dataUrl) {
   const match = /^data:([^;,]+)?(;base64)?,(.*)$/i.exec(dataUrl || "");
 
   if (!match) return null;
 
-  const mime = match[1] || "image/png";
+  const mime = (match[1] || "image/png").toLowerCase();
+
+  const supported = [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/bmp"
+  ];
+
+  if (!supported.includes(mime)) return null;
 
   const binary = match[2]
     ? atob(match[3])
@@ -68,31 +136,72 @@ function decodeDataUrl(dataUrl) {
 
 function imageExtension(mime) {
   if (mime.includes("jpeg")) return "jpg";
-  if (mime.includes("png")) return "png";
   if (mime.includes("gif")) return "gif";
   if (mime.includes("bmp")) return "bmp";
-
   return "png";
 }
 
-// ------------------------------------------
+async function getImageDimensions(bytes) {
+  try {
+    const blob = new Blob([bytes]);
+
+    const bitmap = await createImageBitmap(blob);
+
+    const dimensions = {
+      width: bitmap.width,
+      height: bitmap.height
+    };
+
+    bitmap.close();
+
+    return dimensions;
+  } catch {
+    throw new Error("An inserted image could not be decoded for Word export.");
+  }
+}
+
+async function createImageRun(dataUrl, maxWidth, maxHeight) {
+  const decoded = decodeDataUrl(dataUrl);
+
+  if (!decoded) return null;
+
+  const dimensions = await getImageDimensions(decoded.bytes);
+
+  const ratio = Math.min(
+    maxWidth / dimensions.width,
+    maxHeight / dimensions.height,
+    1
+  );
+
+  return new ImageRun({
+    data: decoded.bytes,
+    type: imageExtension(decoded.mime),
+    transformation: {
+      width: Math.max(1, Math.round(dimensions.width * ratio)),
+      height: Math.max(1, Math.round(dimensions.height * ratio))
+    }
+  });
+}
+
+// ==========================================
 // TEXT FORMATTING
-// ------------------------------------------
+// ==========================================
 
 function textRuns(node, inheritedMarks = {}) {
   const runs = [];
 
-  function walk(n, marks = {}) {
-    if (n.nodeType === Node.TEXT_NODE) {
-      if (!n.nodeValue) return;
+  function walk(current, marks = {}) {
+    if (current.nodeType === Node.TEXT_NODE) {
+      if (!current.nodeValue) return;
 
-      const rtl = containsRTL(n.nodeValue) || marks.rtl;
+      const rtl = containsRTL(current.nodeValue) || marks.rtl;
 
       runs.push(
         new TextRun({
-          text: n.nodeValue,
+          text: current.nodeValue,
           font: FONT_NAME,
-          size: 22,
+          size: 21,
+          color: "111111",
           bold: !!marks.bold,
           italics: !!marks.italic,
           underline: marks.underline ? {} : undefined,
@@ -103,35 +212,35 @@ function textRuns(node, inheritedMarks = {}) {
       return;
     }
 
-    if (n.nodeType !== Node.ELEMENT_NODE) return;
+    if (current.nodeType !== Node.ELEMENT_NODE) return;
 
     const next = { ...marks };
 
-    if (n.tagName === "STRONG" || n.tagName === "B") {
+    if (["STRONG", "B"].includes(current.tagName)) {
       next.bold = true;
     }
 
-    if (n.tagName === "EM" || n.tagName === "I") {
+    if (["EM", "I"].includes(current.tagName)) {
       next.italic = true;
     }
 
-    if (n.tagName === "U") {
+    if (current.tagName === "U") {
       next.underline = true;
     }
 
     if (
-      n.getAttribute("dir") === "rtl" ||
-      containsRTL(n.textContent)
+      current.getAttribute("dir") === "rtl" ||
+      containsRTL(current.textContent)
     ) {
       next.rtl = true;
     }
 
-    if (n.tagName === "BR") {
+    if (current.tagName === "BR") {
       runs.push(new TextRun({ break: 1 }));
       return;
     }
 
-    for (const child of n.childNodes) {
+    for (const child of current.childNodes) {
       walk(child, next);
     }
   }
@@ -140,104 +249,358 @@ function textRuns(node, inheritedMarks = {}) {
     walk(child, inheritedMarks);
   }
 
-  return runs.length ? runs : [new TextRun({ text: "", font: FONT_NAME })];
+  return runs.length
+    ? runs
+    : [new TextRun({ text: "", font: FONT_NAME })];
 }
 
-// ------------------------------------------
-// PARAGRAPH ALIGNMENT
-// ------------------------------------------
-
-function getAlignment(element) {
-  const align = element.style?.textAlign;
-
-  if (align === "center") return AlignmentType.CENTER;
-  if (align === "right" || align === "end") return AlignmentType.RIGHT;
-  if (align === "justify") return AlignmentType.JUSTIFIED;
-
-  if (containsRTL(element.textContent)) {
-    return AlignmentType.RIGHT;
-  }
-
-  return AlignmentType.LEFT;
-}
+// ==========================================
+// PARAGRAPH GENERATION
+// ==========================================
 
 function createParagraph(element, options = {}) {
-  const rtl = containsRTL(element.textContent) ||
+  const rtl =
+    containsRTL(element.textContent) ||
     element.getAttribute?.("dir") === "rtl";
 
   return new Paragraph({
     children: textRuns(element),
     alignment: getAlignment(element),
     bidirectional: rtl,
+
     spacing: {
-      before: options.before ?? 0,
-      after: options.after ?? 120,
+      before: 0,
+      after: 100,
       line: 300
     },
+
     keepLines: true,
     ...options
   });
 }
 
-// ------------------------------------------
-// TABLE FORMATTING
-// ------------------------------------------
+// ==========================================
+// TABLE GENERATION
+// ==========================================
 
-function createTableBorders() {
-  return {
-    top: thinBorder,
-    bottom: thinBorder,
-    left: thinBorder,
-    right: thinBorder,
-    insideHorizontal: thinBorder,
-    insideVertical: thinBorder
-  };
-}
-
-function createCell(element, width) {
-  const rtl = containsRTL(element.textContent);
-
+function createTableCell(
+  children,
+  width,
+  options = {}
+) {
   return new TableCell({
-    children: [
-      new Paragraph({
-        children: textRuns(element),
-        alignment: rtl ? AlignmentType.RIGHT : getAlignment(element),
-        bidirectional: rtl,
-        spacing: {
-          before: 60,
-          after: 60,
-          line: 280
-        }
-      })
-    ],
+    children,
     width: {
       size: width,
       type: WidthType.PERCENTAGE
     },
+
     verticalAlign: VerticalAlign.CENTER,
+
     margins: {
-      top: 100,
-      bottom: 100,
-      left: 120,
-      right: 120
+      top: options.top ?? 60,
+      bottom: options.bottom ?? 60,
+      left: options.left ?? 100,
+      right: options.right ?? 100
     },
-    borders: createTableBorders()
+
+    borders: options.borders || CELL_BORDER,
+    columnSpan: options.columnSpan
   });
 }
 
-function convertTable(element) {
+function createMetadataCell(label, value, alignment) {
+  const rtl = containsRTL(value || "");
+
+  return createTableCell(
+    [
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: `${label}: `,
+            bold: true,
+            font: FONT_NAME,
+            size: 20
+          }),
+          new TextRun({
+            text: value || "________",
+            font: FONT_NAME,
+            size: 20,
+            rightToLeft: rtl
+          })
+        ],
+        alignment: rtl ? AlignmentType.RIGHT : alignment,
+        bidirectional: rtl,
+        spacing: {
+          before: 35,
+          after: 35
+        }
+      })
+    ],
+    50
+  );
+}
+
+function createMetadataTable(exam) {
+  const rows = [
+    [
+      ["Class", exam.className, AlignmentType.LEFT],
+      ["Subject", exam.subject, AlignmentType.RIGHT]
+    ],
+    [
+      ["Time", exam.duration, AlignmentType.LEFT],
+      ["Maximum Marks", exam.marks, AlignmentType.RIGHT]
+    ]
+  ];
+
+  return new Table({
+    rows: rows.map((row) =>
+      new TableRow({
+        children: row.map(([label, value, alignment]) =>
+          createMetadataCell(label, value, alignment)
+        ),
+        cantSplit: true
+      })
+    ),
+
+    width: {
+      size: 100,
+      type: WidthType.PERCENTAGE
+    },
+
+    borders: CELL_BORDER
+  });
+}
+
+// ==========================================
+// INSTITUTION HEADER
+// ==========================================
+
+async function createInstitutionHeader(institution) {
+  const logoRun = institution.logo
+    ? await createImageRun(institution.logo, 68, 68)
+    : null;
+
+  const logoParagraph = new Paragraph({
+    children: logoRun ? [logoRun] : [],
+    alignment: AlignmentType.CENTER,
+    spacing: {
+      before: 0,
+      after: 0
+    }
+  });
+
+  const centerParagraphs = [
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: institution.name || "INSTITUTION NAME",
+          bold: true,
+          font: FONT_NAME,
+          size: 38
+        })
+      ],
+      alignment: AlignmentType.CENTER,
+      spacing: {
+        before: 0,
+        after: 65
+      },
+      keepNext: true
+    })
+  ];
+
+  if (institution.address) {
+    centerParagraphs.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: institution.address,
+            font: FONT_NAME,
+            size: 18
+          })
+        ],
+        alignment: AlignmentType.CENTER,
+        spacing: {
+          after: 45
+        },
+        keepNext: true
+      })
+    );
+  }
+
+  if (institution.session) {
+    centerParagraphs.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: `Academic Session: ${institution.session}`,
+            font: FONT_NAME,
+            size: 19,
+            bold: true
+          })
+        ],
+        alignment: AlignmentType.CENTER,
+        spacing: {
+          after: 80
+        },
+        keepNext: true
+      })
+    );
+  }
+
+  return new Table({
+    rows: [
+      new TableRow({
+        children: [
+          createTableCell([logoParagraph], 10, {
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0
+          }),
+
+          createTableCell(centerParagraphs, 80, {
+            top: 0,
+            bottom: 0,
+            left: 50,
+            right: 50
+          }),
+
+          createTableCell(
+            [new Paragraph({ children: [] })],
+            10,
+            {
+              top: 0,
+              bottom: 0,
+              left: 0,
+              right: 0
+            }
+          )
+        ],
+        cantSplit: true
+      })
+    ],
+
+    width: {
+      size: 100,
+      type: WidthType.PERCENTAGE
+    },
+
+    borders: CELL_BORDER
+  });
+}
+
+// ==========================================
+// EXAMINATION TITLE
+// ==========================================
+
+function createExamTitle(exam) {
+  return new Paragraph({
+    children: [
+      new TextRun({
+        text: exam.name || "Examination",
+        bold: true,
+        font: FONT_NAME,
+        size: 28
+      })
+    ],
+
+    alignment: AlignmentType.CENTER,
+
+    border: {
+      bottom: {
+        style: BorderStyle.DOUBLE,
+        size: 6,
+        color: BORDER_COLOR
+      }
+    },
+
+    spacing: {
+      before: 100,
+      after: 160
+    },
+
+    keepNext: true
+  });
+}
+
+// ==========================================
+// EDITOR HTML TO WORD BLOCKS
+// ==========================================
+
+async function convertImage(element) {
+  const image = await createImageRun(
+    element.getAttribute("src"),
+    700,
+    380
+  );
+
+  if (!image) {
+    throw new Error(
+      "An inserted image could not be embedded in Word. Reinsert it as a PNG, JPEG, GIF, or BMP image."
+    );
+  }
+
+  return new Paragraph({
+    children: [image],
+    alignment: AlignmentType.CENTER,
+    spacing: {
+      before: 120,
+      after: 160
+    },
+    keepLines: true
+  });
+}
+
+function createContentTable(element) {
   const rows = [
     ...element.querySelectorAll(
-      ":scope > tbody > tr, :scope > thead > tr, :scope > tr"
+      ":scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr, :scope > tr"
     )
   ];
 
-  const docRows = rows.map(row => {
+  const columnCount = Math.max(
+    1,
+    ...rows.map((row) =>
+      [...row.children].reduce(
+        (count, cell) => count + Math.max(1, Number(cell.colSpan) || 1),
+        0
+      )
+    )
+  );
+
+  const columnWidth = 100 / columnCount;
+
+  const docRows = rows.map((row) => {
     const cells = [...row.children];
-    const cellWidth = 100 / Math.max(1, cells.length);
 
     return new TableRow({
-      children: cells.map(cell => createCell(cell, cellWidth)),
+      children: cells.map((cell) => {
+        const rtl = containsRTL(cell.textContent);
+        const columnSpan = Math.max(1, Number(cell.colSpan) || 1);
+
+        return createTableCell(
+          [
+            new Paragraph({
+              children: textRuns(cell, { bold: cell.tagName === "TH" }),
+              alignment: rtl
+                ? AlignmentType.RIGHT
+                : getAlignment(cell),
+              bidirectional: rtl,
+              spacing: {
+                before: 50,
+                after: 50,
+                line: 280
+              }
+            })
+          ],
+          columnWidth * columnSpan,
+          {
+            borders: TABLE_BORDER,
+            columnSpan: columnSpan > 1 ? columnSpan : undefined
+          }
+        );
+      }),
       cantSplit: true
     });
   });
@@ -250,13 +613,9 @@ function convertTable(element) {
       size: 100,
       type: WidthType.PERCENTAGE
     },
-    borders: createTableBorders()
+    borders: TABLE_BORDER
   });
 }
-
-// ------------------------------------------
-// EDITOR HTML TO WORD BLOCKS
-// ------------------------------------------
 
 async function nodeToBlocks(node) {
   const blocks = [];
@@ -264,44 +623,58 @@ async function nodeToBlocks(node) {
   for (const child of node.children) {
     const tag = child.tagName.toLowerCase();
 
-    // TABLE
-    if (tag === "table") {
-      const table = convertTable(child);
+    // Keep each multiple-choice question and its options on one page.
+    if (tag === "div" && child.classList.contains("mcq-options")) {
+      const options = [...child.children].filter((option) =>
+        option.classList.contains("mcq-option")
+      );
 
-      if (table) {
-        blocks.push(table);
-        blocks.push(new Paragraph({ spacing: { after: 100 } }));
+      options.forEach((option, index) => {
+        blocks.push(
+          createParagraph(option, {
+            keepLines: true,
+            keepNext: index < options.length - 1
+          })
+        );
+      });
+
+      continue;
+    }
+
+    // Preserve Smart Paste blocks while keeping inline option labels together.
+    if (tag === "div") {
+      const hasBlockChildren = [...child.children].some((element) =>
+        ["P", "DIV", "TABLE", "UL", "OL", "H1", "H2", "H3", "H4", "IMG", "HR"]
+          .includes(element.tagName)
+      );
+
+      if (hasBlockChildren) {
+        blocks.push(...await nodeToBlocks(child));
+      } else {
+        blocks.push(createParagraph(child, { keepLines: true }));
       }
 
       continue;
     }
 
-    // IMAGE
+    // TABLES
+    if (tag === "table") {
+      const table = createContentTable(child);
+
+      if (table) {
+        blocks.push(table);
+        blocks.push(new Paragraph({ spacing: { after: 80 } }));
+      }
+
+      continue;
+    }
+
+    // IMAGES
     if (tag === "img") {
-      const decoded = decodeDataUrl(child.getAttribute("src"));
+      const imageParagraph = await convertImage(child);
 
-      if (decoded) {
-        const ext = imageExtension(decoded.mime);
-
-        blocks.push(
-          new Paragraph({
-            children: [
-              new ImageRun({
-                data: decoded.bytes,
-                type: ext,
-                transformation: {
-                  width: 420,
-                  height: 260
-                }
-              })
-            ],
-            alignment: AlignmentType.CENTER,
-            spacing: {
-              before: 120,
-              after: 160
-            }
-          })
-        );
+      if (imageParagraph) {
+        blocks.push(imageParagraph);
       }
 
       continue;
@@ -315,12 +688,16 @@ async function nodeToBlocks(node) {
         blocks.push(
           new Paragraph({
             children: textRuns(li),
-            alignment: rtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
+            alignment: rtl
+              ? AlignmentType.RIGHT
+              : AlignmentType.LEFT,
             bidirectional: rtl,
+
             bullet:
               tag === "ul"
                 ? { indent: 360 }
                 : undefined,
+
             numbering:
               tag === "ol"
                 ? {
@@ -328,11 +705,13 @@ async function nodeToBlocks(node) {
                     level: 0
                   }
                 : undefined,
+
             spacing: {
               before: 0,
-              after: 100,
+              after: 90,
               line: 300
             },
+
             keepLines: true
           })
         );
@@ -354,7 +733,7 @@ async function nodeToBlocks(node) {
           },
           spacing: {
             before: 120,
-            after: 180
+            after: 160
           }
         })
       );
@@ -370,19 +749,23 @@ async function nodeToBlocks(node) {
           ? HeadingLevel.HEADING_2
           : tag === "h3"
             ? HeadingLevel.HEADING_3
-            : undefined;
+            : tag === "h4"
+              ? HeadingLevel.HEADING_4
+              : undefined;
 
-    const isHeading = !!heading;
+    const isHeading = Boolean(heading);
 
     blocks.push(
       createParagraph(child, {
         heading,
+
         spacing: {
-          before: isHeading ? 220 : 0,
-          after: isHeading ? 120 : 120,
+          before: isHeading ? 200 : 0,
+          after: isHeading ? 100 : 100,
           line: 300
         },
-        keepNext: isHeading
+
+        keepNext: isHeading || child.classList.contains("paper-question-text")
       })
     );
   }
@@ -390,232 +773,14 @@ async function nodeToBlocks(node) {
   return blocks;
 }
 
-// ------------------------------------------
-// INSTITUTION HEADER
-// ------------------------------------------
-
-function createHeaderBlocks(institution, exam) {
-  const blocks = [];
-
-  // INSTITUTION LOGO
-  if (institution.logo) {
-    const logo = decodeDataUrl(institution.logo);
-
-    if (logo) {
-      blocks.push(
-        new Paragraph({
-          children: [
-            new ImageRun({
-              data: logo.bytes,
-              type: imageExtension(logo.mime),
-              transformation: {
-                width: 72,
-                height: 72
-              }
-            })
-          ],
-          alignment: AlignmentType.CENTER,
-          spacing: {
-            after: 100
-          }
-        })
-      );
-    }
-  }
-
-  // INSTITUTION NAME
-  if (institution.name) {
-    blocks.push(
-      new Paragraph({
-        children: [
-          new TextRun({
-            text: institution.name,
-            bold: true,
-            font: FONT_NAME,
-            size: 32
-          })
-        ],
-        alignment: AlignmentType.CENTER,
-        spacing: {
-          before: 40,
-          after: 80
-        },
-        keepNext: true
-      })
-    );
-  }
-
-  // ADDRESS
-  if (institution.address) {
-    blocks.push(
-      new Paragraph({
-        children: [
-          new TextRun({
-            text: institution.address,
-            font: FONT_NAME,
-            size: 20
-          })
-        ],
-        alignment: AlignmentType.CENTER,
-        spacing: {
-          after: 50
-        }
-      })
-    );
-  }
-
-  // ACADEMIC SESSION
-  if (institution.session) {
-    blocks.push(
-      new Paragraph({
-        children: [
-          new TextRun({
-            text: `Academic Session: ${institution.session}`,
-            font: FONT_NAME,
-            size: 20,
-            bold: true
-          })
-        ],
-        alignment: AlignmentType.CENTER,
-        spacing: {
-          after: 120
-        }
-      })
-    );
-  }
-
-  // EXAMINATION TITLE
-  blocks.push(
-    new Paragraph({
-      children: [
-        new TextRun({
-          text: exam.name || "Examination",
-          font: FONT_NAME,
-          size: 28,
-          bold: true
-        })
-      ],
-      alignment: AlignmentType.CENTER,
-      border: {
-        bottom: {
-          style: BorderStyle.DOUBLE,
-          size: 6,
-          color: BORDER_COLOR
-        }
-      },
-      spacing: {
-        before: 120,
-        after: 180
-      },
-      keepNext: true
-    })
-  );
-
-  // EXAMINATION METADATA
-  const metadataRows = [
-    [
-      ["Class", exam.className],
-      ["Subject", exam.subject]
-    ],
-    [
-      ["Maximum Marks", exam.marks],
-      ["Duration", exam.duration]
-    ]
-  ];
-
-  const metadataTable = new Table({
-    rows: metadataRows.map(row =>
-      new TableRow({
-        children: row.map(([label, value]) =>
-          new TableCell({
-            children: [
-              new Paragraph({
-                children: [
-                  new TextRun({
-                    text: `${label}: `,
-                    bold: true,
-                    font: FONT_NAME,
-                    size: 20
-                  }),
-                  new TextRun({
-                    text: value || "________",
-                    font: FONT_NAME,
-                    size: 20
-                  })
-                ],
-                alignment: AlignmentType.LEFT,
-                spacing: {
-                  before: 50,
-                  after: 50
-                }
-              })
-            ],
-            width: {
-              size: 50,
-              type: WidthType.PERCENTAGE
-            },
-            verticalAlign: VerticalAlign.CENTER,
-            margins: {
-              top: 60,
-              bottom: 60,
-              left: 100,
-              right: 100
-            },
-            borders: {
-              top: noBorder,
-              bottom: noBorder,
-              left: noBorder,
-              right: noBorder
-            }
-          })
-        ),
-        cantSplit: true
-      })
-    ),
-    width: {
-      size: 100,
-      type: WidthType.PERCENTAGE
-    },
-    borders: {
-      top: noBorder,
-      bottom: noBorder,
-      left: noBorder,
-      right: noBorder,
-      insideHorizontal: noBorder,
-      insideVertical: noBorder
-    }
-  });
-
-  blocks.push(metadataTable);
-
-  // FINAL HEADER SEPARATOR
-  blocks.push(
-    new Paragraph({
-      border: {
-        bottom: {
-          style: BorderStyle.DOUBLE,
-          size: 6,
-          color: BORDER_COLOR
-        }
-      },
-      spacing: {
-        before: 80,
-        after: 180
-      }
-    })
-  );
-
-  return blocks;
-}
-
-// ------------------------------------------
+// ==========================================
 // MAIN DOCX EXPORT
-// ------------------------------------------
+// ==========================================
 
 export async function exportDOCX({
-  institution,
-  exam,
-  editorHTML,
+  institution = {},
+  exam = {},
+  editorHTML = "<p></p>",
   filename = "PaperCraft-Question-Paper.docx"
 }) {
   const parser = new DOMParser();
@@ -625,9 +790,9 @@ export async function exportDOCX({
     "text/html"
   ).body;
 
-  const contentBlocks = await nodeToBlocks(body);
+  const headerTable = await createInstitutionHeader(institution);
 
-  const headerBlocks = createHeaderBlocks(institution, exam);
+  const contentBlocks = await nodeToBlocks(body);
 
   const doc = new Document({
     creator: "PaperCraft",
@@ -663,11 +828,11 @@ export async function exportDOCX({
         document: {
           run: {
             font: FONT_NAME,
-            size: 22
+            size: 21
           },
           paragraph: {
             spacing: {
-              after: 120,
+              after: 100,
               line: 300
             }
           }
@@ -683,24 +848,90 @@ export async function exportDOCX({
               width: PAGE_WIDTH,
               height: PAGE_HEIGHT
             },
+
             margin: {
-              top: 850,
-              right: 850,
-              bottom: 850,
-              left: 850
+              top: 567,
+              right: 624,
+              bottom: 794,
+              left: 624
+            },
+
+            borders: {
+              pageBorders: {
+                display: PageBorderDisplay.ALL_PAGES,
+                offsetFrom: "page",
+                zOrder: PageBorderZOrder.FRONT
+              },
+
+              pageBorderTop: {
+                style: BorderStyle.DOUBLE,
+                size: 12,
+                color: BORDER_COLOR,
+                space: 18
+              },
+
+              pageBorderBottom: {
+                style: BorderStyle.DOUBLE,
+                size: 12,
+                color: BORDER_COLOR,
+                space: 18
+              },
+
+              pageBorderLeft: {
+                style: BorderStyle.DOUBLE,
+                size: 12,
+                color: BORDER_COLOR,
+                space: 18
+              },
+
+              pageBorderRight: {
+                style: BorderStyle.DOUBLE,
+                size: 12,
+                color: BORDER_COLOR,
+                space: 18
+              }
             }
           }
         },
 
         children: [
-          ...headerBlocks,
+          headerTable,
+
+          new Paragraph({
+            children: [],
+            spacing: {
+              before: 50,
+              after: 50
+            }
+          }),
+
+          createExamTitle(exam),
+
+          createMetadataTable(exam),
+
+          new Paragraph({
+            children: [],
+            border: {
+              bottom: {
+                style: BorderStyle.DOUBLE,
+                size: 6,
+                color: BORDER_COLOR
+              }
+            },
+            spacing: {
+              before: 100,
+              after: 160
+            }
+          }),
+
           ...contentBlocks
         ]
       }
     ]
   });
 
-  // GENERATE WORD FILE
+  // GENERATE WORD DOCUMENT
+
   const blob = await Packer.toBlob(doc);
 
   const url = URL.createObjectURL(blob);
@@ -713,5 +944,7 @@ export async function exportDOCX({
   link.click();
   link.remove();
 
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1500);
 }

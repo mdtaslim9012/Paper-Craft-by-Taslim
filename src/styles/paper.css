@@ -1,94 +1,134 @@
 
 /* =========================================
-   PAPERCRAFT — A4 QUESTION PAPER DESIGN
+   PAPERCRAFT — UNIVERSAL A4 PAPER DESIGN
+   Professional Institutional Examination Paper
    ========================================= */
+
+/* A4 DOCUMENT */
 
 .paper-page {
   box-sizing: border-box;
   width: 210mm;
+  min-width: 210mm;
   min-height: 297mm;
   margin: 0 auto;
-  padding: 14mm 16mm 16mm;
+  padding: 10mm 11mm 14mm;
+  border: 4px double #111;
   background: #fff;
   color: #111;
-  box-shadow: 0 2px 16px rgba(20, 35, 55, 0.12);
-  font-family: "Noto Sans Devanagari", Arial, sans-serif;
+  box-shadow: 0 2px 18px rgba(20, 35, 55, 0.12);
+
+  font-family:
+    "Noto Sans Devanagari",
+    "Noto Sans",
+    "Noto Nastaliq Urdu",
+    Arial,
+    sans-serif;
+
   font-size: 10.5pt;
-  line-height: 1.4;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-/* INSTITUTION HEADER */
+/* =========================================
+   INSTITUTION HEADER
+   ========================================= */
 
 .paper-institution {
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr) 68px;
   align-items: center;
   gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: none;
+  width: 100%;
+  padding: 1mm 0 5mm;
+  text-align: center;
+}
+
+.paper-logo-slot,
+.paper-header-spacer {
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .paper-logo {
-  grid-column: 1;
-  grid-row: 1;
+  display: block;
   width: 64px;
   height: 64px;
   object-fit: contain;
+  object-position: center;
 }
 
-.paper-institution::after {
-  content: "";
-  grid-column: 3;
-  grid-row: 1;
+.paper-logo-empty {
+  display: block;
+  width: 64px;
+  height: 64px;
 }
 
 .paper-institution-text {
-  grid-column: 2;
-  grid-row: 1;
   min-width: 0;
   text-align: center;
 }
 
 .paper-institution h1 {
   margin: 0 0 4px;
-  font-family: Georgia, "Noto Sans Devanagari", serif;
-  font-size: 18pt;
+  font-family:
+    Georgia,
+    "Noto Sans Devanagari",
+    "Noto Nastaliq Urdu",
+    serif;
+  font-size: 19pt;
   line-height: 1.2;
   font-weight: 800;
+  color: #111;
   overflow-wrap: anywhere;
 }
 
 .paper-institution p {
   margin: 2px 0;
   font-size: 8.5pt;
-  line-height: 1.3;
+  line-height: 1.35;
+  color: #222;
 }
 
-/* EXAMINATION TITLE */
+.paper-institution .paper-session {
+  font-weight: 600;
+}
+
+/* =========================================
+   EXAMINATION TITLE
+   ========================================= */
 
 .paper-exam-title {
-  padding: 9px 0 7px;
+  padding: 6px 0 7px;
   text-align: center;
+  color: #111;
 }
 
 .paper-exam-title h2 {
   margin: 0;
-  font-size: 13pt;
+  font-size: 14pt;
   line-height: 1.3;
   font-weight: 800;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
-/* EXAM DETAILS */
+/* =========================================
+   EXAMINATION METADATA
+   ========================================= */
 
 .paper-meta {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 18px;
   margin: 5px 0;
-  font-size: 9pt;
-  line-height: 1.35;
+  font-size: 9.5pt;
+  line-height: 1.4;
+  color: #111;
 }
 
 .paper-meta span {
@@ -100,29 +140,48 @@
   font-weight: 700;
 }
 
-/* SINGLE BOLD DIVIDER */
+.paper-meta-academic span:nth-child(2),
+.paper-meta-exam .paper-marks {
+  text-align: right;
+}
+
+/* =========================================
+   HEADER SEPARATOR
+   ========================================= */
 
 .paper-rule {
+  height: 0;
   margin: 9px 0 11px;
   border: 0;
-  border-top: 2px solid #111;
+  border-top: 3px double #111;
 }
 
-/* QUESTION CONTENT */
+/* =========================================
+   QUESTION CONTENT
+   ========================================= */
 
 .paper-content-preview {
-  min-height: 150mm;
+  min-height: 0;
+  color: #111;
   font-size: 10.5pt;
-  line-height: 1.4;
+  line-height: 1.45;
   overflow-wrap: anywhere;
+  word-break: normal;
 }
+
+/* HEADINGS */
 
 .paper-content-preview h1,
 .paper-content-preview h2,
 .paper-content-preview h3,
 .paper-content-preview h4 {
+  color: #111;
   font-weight: 700;
   line-height: 1.3;
+
+  break-inside: avoid;
+  page-break-inside: avoid;
+
   break-after: avoid;
   page-break-after: avoid;
 }
@@ -147,30 +206,73 @@
   font-size: 10.5pt;
 }
 
+/* PARAGRAPHS */
+
 .paper-content-preview p {
   margin: 3px 0;
-  line-height: 1.4;
-  orphans: 2;
-  widows: 2;
+  line-height: 1.45;
+
+  orphans: 3;
+  widows: 3;
+
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
+
+/* QUESTION BLOCKS */
+
+.paper-content-preview .question-block,
+.paper-content-preview .keep-together,
+.paper-content-preview [data-keep-together="true"],
+.paper-content-preview .mcq-option,
+.paper-content-preview .paper-question-mcq {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.paper-content-preview .question-heading,
+.paper-content-preview .paper-question-text {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+/* LISTS */
 
 .paper-content-preview ul,
 .paper-content-preview ol {
-  margin: 4px 0;
+  margin: 5px 0;
   padding-left: 23px;
 }
 
 .paper-content-preview li {
   margin: 2px 0;
   padding-left: 2px;
-  line-height: 1.4;
+  line-height: 1.45;
+
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
+
+/* TABLES */
 
 .paper-content-preview table {
   width: 100%;
   border-collapse: collapse;
   margin: 8px 0;
-  table-layout: fixed;
+  table-layout: auto;
+}
+
+.paper-content-preview thead {
+  display: table-header-group;
+}
+
+.paper-content-preview tfoot {
+  display: table-footer-group;
+}
+
+.paper-content-preview tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .paper-content-preview th,
@@ -184,16 +286,24 @@
 .paper-content-preview th {
   font-weight: 700;
   background: #f3f3f3;
+  color: #111;
 }
+
+/* IMAGES AND DIAGRAMS */
 
 .paper-content-preview img {
   display: block;
   max-width: 100%;
-  max-height: 110mm;
+  max-height: 100mm;
   height: auto;
   object-fit: contain;
   margin: 8px auto;
+
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
+
+/* HORIZONTAL RULES */
 
 .paper-content-preview hr {
   border: 0;
@@ -201,73 +311,96 @@
   margin: 8px 0;
 }
 
-/* AVOID UNNECESSARY QUESTION SPLITS */
+/* MATHEMATICAL CONTENT */
 
-.paper-content-preview p,
-.paper-content-preview li,
-.paper-content-preview tr {
-  break-inside: avoid;
-  page-break-inside: avoid;
+.paper-content-preview .math,
+.paper-content-preview mjx-container,
+.paper-content-preview .katex {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
-.paper-content-preview h1,
-.paper-content-preview h2,
-.paper-content-preview h3,
-.paper-content-preview h4 {
-  break-inside: avoid;
-  page-break-inside: avoid;
+/* RTL LANGUAGE SUPPORT */
+
+.paper-content-preview [dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: plaintext;
 }
 
-/* MOBILE PREVIEW */
+.paper-content-preview [dir="rtl"] p,
+.paper-content-preview [dir="rtl"] li {
+  text-align: right;
+}
+
+/* =========================================
+   MOBILE PREVIEW
+   ========================================= */
 
 @media (max-width: 780px) {
   .paper-page {
-    width: 100%;
+    width: 210mm;
+    min-width: 210mm;
     min-height: 297mm;
-    padding: 10mm 8mm;
-    font-size: 9.5pt;
+    padding: 10mm 11mm 14mm;
+    border-width: 4px;
+    font-size: 10.5pt;
   }
 
   .paper-institution {
-    grid-template-columns: 48px minmax(0, 1fr) 48px;
-    gap: 4px;
+    grid-template-columns: 68px minmax(0, 1fr) 68px;
+    gap: 8px;
   }
 
-  .paper-logo {
-    width: 46px;
-    height: 46px;
+  .paper-logo-slot,
+  .paper-header-spacer {
+    width: 68px;
+    height: 68px;
+  }
+
+  .paper-logo,
+  .paper-logo-empty {
+    width: 64px;
+    height: 64px;
   }
 
   .paper-institution h1 {
-    font-size: 13pt;
+    font-size: 19pt;
   }
 
   .paper-institution p {
-    font-size: 7pt;
+    font-size: 8.5pt;
   }
 
   .paper-exam-title h2 {
-    font-size: 11pt;
+    font-size: 14pt;
   }
 
   .paper-meta {
-    gap: 5px 8px;
-    font-size: 7.5pt;
+    gap: 6px 18px;
+    font-size: 9.5pt;
   }
 
   .paper-content-preview {
-    font-size: 9.5pt;
+    font-size: 10.5pt;
+  }
+
+  .paper-content-preview th,
+  .paper-content-preview td {
+    padding: 4px;
   }
 }
 
-/* PRINT SETTINGS */
+/* =========================================
+   PRINT SETTINGS
+   ========================================= */
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
 
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 0;
-  }
-
   html,
   body {
     margin: 0 !important;
@@ -280,8 +413,10 @@
     width: 210mm;
     min-height: 297mm;
     margin: 0;
-    padding: 14mm 16mm 16mm;
+    padding: 10mm 11mm 14mm;
+    border: 4px double #111;
     box-shadow: none;
+    background: #fff;
   }
 
   .paper-content-preview {
